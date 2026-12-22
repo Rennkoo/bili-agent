@@ -1,0 +1,18 @@
+{
+  "原版": {
+    "answerable": 24,
+    "hit1": 21,
+    "hit3": 21,
+    "unknown": 8,
+    "false_answer": 8,
+    "category_correct": 21
+  },
+  "证据门槛": {
+    "answerable": 24,
+    "hit1": 21,
+    "hit3": 21,
+    "unknown": 8,
+    "false_answer": 5,
+    "category_correct": 21
+  }
+}

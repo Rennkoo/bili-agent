@@ -87,7 +87,7 @@ def search_transcripts(
     transcripts: list[PageTranscript], query: str, top_k: int = 5
 ) -> list[RetrievedSegment]:
     query_tokens = _tokens(query)
-    if not query_tokens:
+    if top_k <= 0 or not query_tokens:
         return []
     evidence = [
         EvidenceSegment(
@@ -109,7 +109,7 @@ def search_evidence(
     evidence: list[EvidenceSegment], query: str, top_k: int = 5
 ) -> list[RetrievedSegment]:
     query_tokens = _tokens(query)
-    if not query_tokens:
+    if top_k <= 0 or not query_tokens:
         return []
     query_phrase = _phrase(query)
     hits: list[RetrievedSegment] = []
@@ -117,21 +117,23 @@ def search_evidence(
         text_tokens = _tokens(segment.content)
         overlap = len(query_tokens & text_tokens)
         exact = 2.0 if query_phrase and query_phrase in _phrase(segment.content) else 0.0
+        # Source type can break a tie but cannot establish relevance.
+        if not overlap and not exact:
+            continue
         score = overlap + exact + (0.25 if segment.modality in {"cc", "asr"} else 0.0)
-        if score:
-            hits.append(
-                RetrievedSegment(
-                    page_index=segment.page_index,
-                    page_title=segment.page_title,
-                    start=segment.start,
-                    end=segment.end,
-                    global_start=segment.global_start,
-                    global_end=segment.global_end,
-                    text=segment.content.strip(),
-                    score=score,
-                    modality=segment.modality,
-                )
+        hits.append(
+            RetrievedSegment(
+                page_index=segment.page_index,
+                page_title=segment.page_title,
+                start=segment.start,
+                end=segment.end,
+                global_start=segment.global_start,
+                global_end=segment.global_end,
+                text=segment.content.strip(),
+                score=score,
+                modality=segment.modality,
             )
+        )
     merged = _merge_adjacent_hits(hits)
     merged.sort(key=lambda item: (-item.score, item.page_index, item.start))
     return merged[:top_k]

@@ -1,0 +1,9 @@
+{
+  "video_title": "山巅观星指南",
+  "overall_summary": "从选址、准备器材到第一次观测。",
+  "chapters": [
+    {"timestamp":"00:00:15","title":"如何避开光污染","summary":"远离城市灯光。"},
+    {"timestamp":"00:03:12","title":"找准北极星","summary":"用北斗七星定位。"}
+  ],
+  "knowledge_points":[{"term":"暗适应","explanation":"给眼睛留出适应黑暗的时间。"}]
+}

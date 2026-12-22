@@ -1,0 +1,99 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>帧间 · 封面工作台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5f0;color:#172b2e;font:15px/1.6 "PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}header,main{max-width:1370px;margin:auto;padding:23px 4vw}header,.line{display:flex;justify-content:space-between;align-items:center;gap:12px}header{border-bottom:1px solid #d8dcd7}b{font-size:19px}header b:before{content:"";display:inline-block;vertical-align:-3px;width:16px;height:17px;margin-right:11px;border:3px solid #177063;border-radius:3px;box-shadow:4px -4px #d3eb78}small,output{color:#586c6b;font-size:13px}main{display:grid;grid-template-columns:minmax(0,1fr) 315px;gap:32px}h1,h2{margin:0;font-size:21px}h1{font-size:24px}canvas{display:block;width:100%;border-radius:12px}#main{margin:20px 0 12px;box-shadow:0 9px 28px #1b332f17}aside{background:white;padding:22px;border-radius:17px;border:1px solid #dce2dc}button,select,input,textarea{font:inherit;color:inherit;width:100%;border:1px solid #ccd6d2;border-radius:8px;padding:8px 10px;background:white}button{cursor:pointer;font-weight:600;width:auto}button:hover{border-color:#087363;background:#ecf9f0}button:disabled{opacity:.45;cursor:default}button.primary{background:#126659;color:white;padding:11px 16px;border:none;width:100%;margin-top:20px}button.primary:hover{background:#10493f}label{display:block;font-weight:600;margin:13px 0 5px}textarea{resize:vertical;display:block}[hidden]{display:none!important} input[type=file]{font-size:13px}input[type=range]{padding:0;accent-color:#166759}input[type=color]{width:50px;height:35px;padding:4px}#hint{font-size:13px;color:#426461;margin:12px 0 0}#hint.bad{color:#a0412b}#choices{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:12px 0 24px}#choices button{padding:6px;background:transparent;border:2px solid transparent;text-align:left}#choices button[aria-pressed=true]{border-color:#166759}#choices canvas{border-radius:6px;margin-bottom:6px}#choices span{padding:0 6px;font-size:13px}details{border-top:1px solid #cddad3;padding:14px 0}summary{cursor:pointer}#file{max-width:100%;font-size:13px}#prompt{margin-top:12px;font-size:14px}section{min-width:0}#status{max-width:100%;font-size:13px;color:#266358}button:focus-visible{outline:3px solid #88b695} @media(max-width:850px){main{grid-template-columns:1fr;gap:14px}aside{grid-row:2}header,main{padding:16px}#choices{gap:6px}h1{font-size:21px}}
+</style>
+<header><b>帧间  /  FrameLab</b><small>封面工作台　/　本地处理</small></header>
+<main><section><div class="line"><h1>封面预览</h1><button id="reset">恢复示例</button></div>
+<canvas id="main" aria-label="当前封面"></canvas><div class="line"><output id="info"></output><small id="dimensions"></small></div>
+<h2 style="margin-top:25px;font-size:17px">对比构图</h2><div id="choices"><button id="left"><canvas id="leftPreview"></canvas><span>标题居左</span></button><button id="right"><canvas id="rightPreview"></canvas><span>标题居右</span></button></div>
+<details><summary>生成背景图提示词</summary><textarea id="prompt" readonly rows="4" aria-label="背景图提示词"></textarea><small>按当前参数生成文字模板，可粘贴到图像生成工具。此页面不调用外部模型。</small></details>
+</section><aside><div class="line"><h2>编辑封面</h2><button id="undo" disabled>撤销</button></div>
+<label for="analysis">导入 BiliAgent 分析结果</label>
+<input id="analysis" type="file" accept=".json,application/json">
+<div id="suggestions" hidden><label for="pick">选择标题候选</label><select id="pick"></select></div>
+<small id="importInfo" role="status">选填，支持完整分析或摘要 JSON。</small>
+<label for="file">更换底图</label><input id="file" type="file" accept="image/png,image/jpeg,image/webp">
+<label for="title">主标题</label><textarea id="title" rows="2" maxlength="32">山巅观星
+入门指南</textarea>
+<label for="label">栏目</label><input id="label" value="天文观察 · 野外手记" maxlength="18">
+<div class="line"><label for="color">强调色</label><input id="color" type="color" value="#e4f67c"></div>
+<label for="ratio">画幅</label><select id="ratio"><option value="wide">横屏 16:9</option><option value="classic">常规 4:3</option></select>
+<label for="side">标题位置</label><select id="side"><option value="auto">自动选择较平整的一侧</option><option value="left">左侧</option><option value="right">右侧</option></select>
+<label for="zoom">底图缩放</label><input type="range" id="zoom" value="1" min="1" max="2" step=".05">
+<label for="pan">水平裁切</label><input type="range" id="pan" value="50" min="0" max="100">
+<button class="primary" id="save" disabled>导出 PNG</button><p role="status" id="hint">正在载入本地示例…</p></aside></main>
+<script>
+/*ENGINE*/
+const $=id=>document.getElementById(id), fields=['title','label','color','ratio','zoom','pan','side'];
+const read=()=>Object.fromEntries(fields.map(k=>[k,$(k).value]));
+const defaults=read(), sample=sampleCover(document.createElement("canvas")), historyStack=[];
+let photo=null,last=null,version=0,importVersion=0;
+const factory=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+function notify(s,error=false){$('hint').textContent=s;$('hint').className=error?'bad':''}
+function paint(){
+ if(!photo)return;
+ const state=read();
+ try{
+  const result=compose($('main'),photo,state,factory);
+  for(const side of ['left','right']){
+   const preview=$(side+'Preview'), c=side===result.side?$('main'):factory(1,1);
+   if(c!==$('main'))compose(c,photo,{...state,side},factory);
+   preview.width=480;preview.height=c.height*.3;preview.getContext('2d').drawImage(c,0,0,480,preview.height);
+   $(side).setAttribute('aria-pressed',String(result.side===side));
+  }
+  const pos=result.side==='left'?'左':'右';
+  $('info').textContent='标题居'+pos+' · '+result.lines+' 行 · 字号 '+result.size+' px';
+  $('dimensions').textContent='1600 × '+$('main').height;
+  $('prompt').value='为「'+state.title.trim().replace(/\n/g,' ')+'」制作'+(state.ratio==='wide'?'16:9':'4:3')+'横向封面底图。主题为'+state.label+'。主体放在'+(pos==='左'?'右':'左')+'侧，'+pos+'侧保留平整暗色空间。点缀色 '+state.color+'，突出主体轮廓，避免文字、水印和标识。';
+  $('save').disabled=false;notify('左右纹理分数 '+result.L+' / '+result.R+'，分数越低背景越平整。导出前请检查标题是否遮挡主体。');
+ }catch(e){$('save').disabled=true;notify(e.message,true);$('info').textContent='请调整标题';$('prompt').value=''}
+ $('undo').disabled=!historyStack.length;
+}
+function change(){
+ if(!photo)return;
+ if(last)historyStack.push(last);
+ if(historyStack.length>16)historyStack.shift();
+ last={state:read(),photo};paint();
+}
+function setState(v){for(const k of fields)$(k).value=v[k]}
+for(const k of fields){$(k).oninput=paint;$(k).onchange=change}
+for(const k of ['left','right'])$(k).onclick=()=>{$('side').value=k;change()};
+$('undo').onclick=()=>{if(!historyStack.length)return;version++;last=historyStack.pop();photo=last.photo;setState(last.state);$('file').value='';paint()};
+$('reset').onclick=()=>{version++;importVersion++;$('analysis').value='';$('suggestions').hidden=true;$('importInfo').textContent='选填，支持完整分析或摘要 JSON。';setState(defaults);photo=sample;$('file').value='';change()};
+$('file').onchange=()=>{
+ const f=$('file').files[0];if(!f)return;$('file').value='';
+ const id=++version;
+ if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>12*1024*1024){notify('请选择 12 MB 以内的 PNG、JPEG 或 WebP。',true);return}
+ const url=URL.createObjectURL(f),im=new Image();
+ im.onload=()=>{URL.revokeObjectURL(url);if(id!==version)return;
+ if(im.width*im.height>24000000){notify('图片超过 2400 万像素，请先缩小。',true);return}
+ photo=im;historyStack.length=0;last=null;change()};
+ im.onerror=()=>{URL.revokeObjectURL(url);if(id===version)notify('无法读取图片，请换一张。',true)};im.src=url;
+};
+$('save').onclick=()=>$('main').toBlob(blob=>{
+ if(!blob){notify('无法生成文件，请重试。',true);return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='frame-'+$('main').height+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+},'image/png');
+$('analysis').onchange=async()=>{
+ const f=$('analysis').files[0];if(!f)return;
+ const id=++importVersion;
+ $('suggestions').hidden=true;
+ $('importInfo').textContent='正在解析…';
+ try{
+   if(f.size>16*1024*1024)throw new Error('文件超过 16 MB，请仅导入摘要 JSON。');
+   const raw=await f.text();if(id!==importVersion)return;
+   const list=titleChoices(JSON.parse(raw.replace(/^\uFEFF/,'')));
+   const pick=$('pick');pick.replaceChildren();
+   for(const [i,item] of list.entries())pick.append(new Option(item.name,String(i)));
+   pick.onchange=()=>{
+     const item=list[Number(pick.value)];
+     $('title').value=item.title;change();
+     $('importInfo').textContent='已提取 '+list.length+' 个候选。'+(item.clipped?'标题已截至 32 字，请核对。':'可手动改写或撤销。');
+   };
+   $('suggestions').hidden=false;pick.onchange();
+ }catch(e){
+   if(id===importVersion)$('importInfo').textContent=e instanceof SyntaxError?'JSON 格式错误，请检查文件。':e.message;
+ }finally{if(id===importVersion)$('analysis').value=''}
+};
+photo=sample;change();
+</script></html>
