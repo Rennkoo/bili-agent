@@ -168,7 +168,16 @@ def passes(row, min_hits, max_false):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""Examples from the repository root
+  python tools/retrieval_eval/compare_gates.py --json gate-errors.json
+  python tools/retrieval_eval/compare_gates.py --min-hits 21 --max-false 5
+
+Open tools/retrieval_eval/review.html locally and drop the JSON to compare cases.
+Use a new filename each time. Exit 0 passes, 1 fails a threshold, 2 is a usage error.""",
+    )
     parser.add_argument("--json", type=Path, help="Write per-rule failures to a new file.")
     parser.add_argument("--html", type=Path, help="Create a standalone, filterable report.")
     parser.add_argument("--min-hits", type=int, default=0, help="Minimum current top-1 hits.")
