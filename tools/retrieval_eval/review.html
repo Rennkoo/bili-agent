@@ -1,0 +1,149 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BiliAgent　/　检索评测</title><style>*{box-sizing:border-box}body{font:16px/1.7 system-ui,"Microsoft YaHei",sans-serif;background:#f4f5f0;color:#142c32;margin:0}main{max-width:1060px;margin:auto;padding:38px 5%}header,.row{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}header{padding:0 0 20px;border-bottom:1px solid #baccc9;font-size:14px}a{color:#026a60;text-underline-offset:4px}p,small{color:#475f65}h1{font-size:clamp(28px,4vw,42px);line-height:1.25;margin:28px 0 12px}h2{font-size:19px;margin:0 0 8px}b,summary{color:#00695c}select,button,input{font:inherit;accent-color:#05685e}button,select{padding:7px 13px;border:1px solid #b4c6c0;border-radius:8px;background:white;max-width:100%;color:#13343c;cursor:pointer}button:hover,button[aria-pressed=true]{background:#063f41;color:white}section,article{background:white;border:1px solid #dce4de;border-radius:16px;padding:20px;margin:16px 0;overflow:auto}table{border-collapse:collapse;width:100%;text-align:right;white-space:nowrap}th,td{padding:10px;border-bottom:1px solid #e1e6e2}th:first-child,td:first-child{text-align:left}strong{color:#076659;font-size:23px}details{margin:12px 0;border-bottom:1px solid #e1e6e2;padding-bottom:10px}summary{cursor:pointer}img{width:100%;border-radius:10px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}.info{background:#11383b;color:white;padding:18px;border-radius:12px;margin:18px 0}label{display:inline-block;margin:6px 10px 6px 0}footer{margin:28px 0;color:#596f72;font-size:13px}@media(max-width:600px){.pair{grid-template-columns:1fr}section{padding:14px}}body{background:linear-gradient(135deg,#edf3fb,#ecfaf6);min-height:100vh}button,input[type=search]{border:1px solid #b8d5db;border-radius:9px;padding:10px 13px;font:inherit;max-width:100%;margin:4px 4px 8px 0}button{background:#123d50;color:white;cursor:pointer}tr:nth-child(2){background:#e4f7f3}h1{font-size:clamp(25px,3vw,38px)}main{padding-top:24px}section{overflow:auto}details[open]{background:#ecf5ff;padding:15px}select{max-width:100%}:root{--ink:#17283e;--muted:#52647c;--line:#dde5ed;--paper:#fff;--accent:#075f58;--tint:#ddf6ee;--ground:#f3f6f9;color-scheme:light}
+body{background:var(--ground);color:var(--ink);font:15px/1.65 system-ui,"PingFang SC","Microsoft Yahei",sans-serif;font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}button,select,input,textarea{font:inherit;accent-color:var(--accent)}
+button:not(:disabled),select,summary{cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}
+button:hover:not(:disabled){filter:brightness(.95)}button,input,select{min-height:38px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid #289e91;outline-offset:2px}
+[hidden]{display:none!important}
+#snack{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#112840;color:#fff;border:1px solid #ffffff40;padding:10px 17px;border-radius:10px;box-shadow:0 4px 12px #10213923;z-index:1000;max-width:90%;width:max-content;pointer-events:none}
+#snack:empty{display:none}body.drop::before{content:'松开文件以导入';background:#123549eb;color:white;font-size:25px;font-weight:bold;display:grid;place-items:center;position:fixed;inset:8px;border:3px dashed #87efdb;border-radius:20px;z-index:999;pointer-events:none}
+.btn,.btns button,.box button{background:white;border:1px solid #ccd7e2;padding:7px 14px;border-radius:9px;font-size:14px;font-weight:600;color:var(--ink);margin:0}
+.btns,.bar{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.btns .primary,.box .primary,button.primary{background:var(--accent);color:white;border:1px solid var(--accent)}
+.box{padding:20px;border:1px solid var(--line);border-radius:16px;background:white}
+.box h2{font-size:17px;margin:0 0 10px}.meta{color:var(--muted);font-size:13px}
+@media(max-width:600px){.box{padding:14px}button:not(:disabled),select{min-height:41px}}
+body{font-size:15px}body>main{max-width:1150px;padding:24px 4%;margin:auto}
+body>header,main header{display:none}
+h1{font-size:clamp(23px,2.5vw,32px);margin:0 0 8px;color:var(--ink)}
+p,small,#storage{color:var(--muted)}h1+p{margin:0 0 18px;max-width:82ch}h2{margin:20px 0 8px}footer{color:#637189}
+.row,nav{justify-content:flex-start;gap:10px;flex-wrap:wrap;align-items:center}main>.row{margin:12px 0}
+section,article,fieldset{background:white;border-color:var(--line);border-radius:14px;color:var(--ink)}
+table{width:100%;font-size:15px}td,th{padding:12px;border-color:#e2e9ee}th{font-size:13px;color:#51667a}
+button,select,input[type=search],label.pick{font-size:14px;max-width:100%;margin:0;padding:9px 13px;background:white;color:var(--ink);border:1px solid #c5d2dd;border-radius:9px}
+input[type=range]{vertical-align:middle}input[type=checkbox]{vertical-align:middle;min-height:20px}
+button#export,button#save{background:#07665c;color:white;border-color:#07665c}
+#reset{margin-left:6px}
+#pin{margin-left:auto}#pin[aria-pressed=true],button.pressed,.btns button[aria-pressed=true]{background:#d9f3e9;color:#065348;border-color:#a5dcd1}
+#pivot{padding:16px 18px;border-radius:13px;background:#112940;color:white;margin:18px 0}
+#pivot .bar{justify-content:space-between}#pivot button{font-size:13px}
+#pivot strong{font-size:20px;color:#fff;line-height:1.4}
+#pivot small{color:#c6d6e6;display:block;margin-top:7px}
+#diff{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));margin-top:10px}
+#diff div{background:#203f56;padding:10px;border-radius:10px;font-size:13px;color:#c9d7e7}
+#diff b{color:#9ff7db;display:block;font-size:19px}
+#score{background:#122c42;color:white;display:flex;gap:18px;flex-wrap:wrap;margin:16px 0}
+#score strong{color:#96f7d8;margin-left:10px}
+#cases details{padding:10px;margin:0;border-bottom:1px solid #e2eaf0}summary{overflow-wrap:anywhere;color:#06685a}
+#cases p{padding:3px 0}#cases{margin:10px auto}#keyword{width:100%;max-width:410px}
+#filters,#pickers{margin:12px 0}#reset+#keyword{display:block;margin-top:12px}
+#summary,#bad,#res{margin:16px 0;overflow:auto}
+#bad h2{font-size:17px;margin:4px 0 10px}
+#res tbody tr:nth-child(2),#summary tbody tr:nth-child(2){background:none}
+#tools{padding:16px;min-width:0;border:1px solid var(--line)}#tools .row{margin:0 0 9px}
+#tools small,#tools details{font-size:13px;color:#536478}#tools details{margin:6px 0}#msg{color:#9b4800}#note{color:#214765}
+#result article,#result section{border:1px solid var(--line);margin-top:12px}#result article strong{color:var(--ink);font-size:clamp(18px,2.4vw,25px)}#result b{color:var(--accent)}
+#result section h2{margin:0 0 10px}.track{background:#e1ebf0}.track div{background:#0b8c77}
+@media(max-width:700px){body>main{padding:17px 13px}table{font-size:13px}td,th{padding:10px 6px}#res,#summary{padding:10px}#diff{grid-template-columns:repeat(2,minmax(0,1fr))}#score{gap:4px}#score strong{font-size:18px}#pivot strong{font-size:17px}#pin{margin-left:0}#result main{grid-template-columns:1fr;gap:4px}#result article{display:flex;justify-content:space-between;padding:12px}#result section{padding:14px}}
+</style><main><header><b>BiliAgent　/　检索评测</b></header><h1>哪些问题被检索门槛挡住了？</h1><p>24 条有答案查询和 8 条无答案查询，共用同一组字幕、转写及 OCR 合成片段。选择一个门槛，展开查询看首位结果。</p><div class="row"><select id="level" aria-label="匹配方式"><option>原始排序</option><option selected>先匹配再排序</option><option>至少两个重合词项</option><option>至少三个重合词项</option></select><small>指标基于全部 32 题，导出仅含筛选记录。</small></div><button id="pick">导入评测 JSON</button><input type="file" id="upload" hidden accept=".json"><button id="export">导出结果 JSON</button><button id="reset">恢复默认值</button><input type=search id="keyword" aria-label="筛选题目" placeholder="搜索问题或字幕，例如 显示器"><div class="bar" style="margin:10px 0"><span id="source" class="meta" style="overflow-wrap:anywhere">内置样例</span><button id="restore" hidden>恢复内置样例</button><small>导入 compare_gates.py --json 生成的同题集报告</small></div><div id="score" class="info"></div><div id="filters" class="btns"></div><section id="cases"></section><p>中英文混合分词，中文含相邻二、三字片段。重叠词项不一定意味着语义相关。此处只评估片段检索，不评估模型生成。内置结果可用 compare_gates.py 与 cases.tsv 复测。导出为当前筛选的明细，仅完整评测报告可重新导入。</p><a href="https://github.com/Rennkoo/bili-agent">打开公开仓库 ↗</a><footer>BiliAgent · 合成数据评测</footer></main><script>
+function toast(text){
+ let s=document.getElementById('snack')
+ if(!s){s=document.createElement('div');s.id='snack';s.role='status';document.body.append(s)}
+ s.textContent=text;clearTimeout(s.timer);s.timer=setTimeout(()=>s.textContent='',3200)
+}
+function downloadBlob(name,body,mime='application/json'){
+ let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type:mime}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),15000)
+}
+document.addEventListener('click',e=>{if(e.target.tagName==='A'&&e.target.download)toast('已请求下载 '+e.target.download)},true)
+function fileDrop(fn){
+ document.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('Files')){e.preventDefault();document.body.classList.add('drop')}})
+ document.addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drop')})
+ document.addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('drop');let list=e.dataTransfer.files;if(list.length!==1)return toast('每次请拖入一个文件');fn(list[0])})
+}
+const $=id=>document.getElementById(id);const fixture=[{"query": "哪一段讨论键盘杂音", "expected": "空白键的卫星轴有杂音，换一套静音键盘试试。", "top": ["空白键的卫星轴有杂音，换一套静音键盘试试。", "空白键的卫星轴有杂音，换一套静音键盘试试。", "空白键的卫星轴有杂音，换一套静音键盘试试。", null]}, {"query": "燕麦奶该加热到几度", "expected": "燕麦奶拉花一直散开，先把奶温降到五十五度。", "top": ["燕麦奶拉花一直散开，先把奶温降到五十五度。", "燕麦奶拉花一直散开，先把奶温降到五十五度。", "燕麦奶拉花一直散开，先把奶温降到五十五度。", "燕麦奶拉花一直散开，先把奶温降到五十五度。"]}, {"query": "哪双鞋在潮湿石头上不打滑", "expected": "越野跑鞋实测，湿石路抓地力与缓震表现。", "top": ["越野跑鞋实测，湿石路抓地力与缓震表现。", "越野跑鞋实测，湿石路抓地力与缓震表现。", null, null]}, {"query": "混油皮怎么打底", "expected": "混油皮上粉底前，我会先用轻薄的保湿乳。", "top": ["混油皮上粉底前，我会先用轻薄的保湿乳。", "混油皮上粉底前，我会先用轻薄的保湿乳。", "混油皮上粉底前，我会先用轻薄的保湿乳。", "混油皮上粉底前，我会先用轻薄的保湿乳。"]}, {"query": "床下多余空间如何利用", "expected": "小户型的床底可以塞下两只扁平收纳箱。", "top": ["空白键的卫星轴有杂音，换一套静音键盘试试。", null, null, null]}, {"query": "群攻牌什么时候用", "expected": "这关开局先攒能量，等第二波再打出群攻卡牌。", "top": ["这关开局先攒能量，等第二波再打出群攻卡牌。", "这关开局先攒能量，等第二波再打出群攻卡牌。", null, null]}, {"query": "弹力带怎样练背", "expected": "弹力带练背要稳定肩胛，别用手臂硬拉。", "top": ["弹力带练背要稳定肩胛，别用手臂硬拉。", "弹力带练背要稳定肩胛，别用手臂硬拉。", "弹力带练背要稳定肩胛，别用手臂硬拉。", "弹力带练背要稳定肩胛，别用手臂硬拉。"]}, {"query": "哪段比较防晒霜成膜", "expected": "防晒霜成膜对比，左手试涂后等待十分钟。", "top": ["防晒霜成膜对比，左手试涂后等待十分钟。", "防晒霜成膜对比，左手试涂后等待十分钟。", "防晒霜成膜对比，左手试涂后等待十分钟。", "防晒霜成膜对比，左手试涂后等待十分钟。"]}, {"query": "地铁里耳机降噪如何", "expected": "地铁上戴这副耳机，降噪开到最高也能听到报站。", "top": ["地铁上戴这副耳机，降噪开到最高也能听到报站。", "地铁上戴这副耳机，降噪开到最高也能听到报站。", "地铁上戴这副耳机，降噪开到最高也能听到报站。", "地铁上戴这副耳机，降噪开到最高也能听到报站。"]}, {"query": "打首领要升级什么", "expected": "打首领之前先升级护盾，冲刺时躲开地面的红圈。", "top": ["打首领之前先升级护盾，冲刺时躲开地面的红圈。", "打首领之前先升级护盾，冲刺时躲开地面的红圈。", "打首领之前先升级护盾，冲刺时躲开地面的红圈。", "打首领之前先升级护盾，冲刺时躲开地面的红圈。"]}, {"query": "电源线怎么藏起来", "expected": "显示器背后的插线板固定到桌下，理线槽藏住电源线。", "top": ["显示器背后的插线板固定到桌下，理线槽藏住电源线。", "显示器背后的插线板固定到桌下，理线槽藏住电源线。", "显示器背后的插线板固定到桌下，理线槽藏住电源线。", "显示器背后的插线板固定到桌下，理线槽藏住电源线。"]}, {"query": "贝果上涂什么", "expected": "空气炸锅烤贝果，出炉后趁热抹上奶酪。", "top": ["空气炸锅烤贝果，出炉后趁热抹上奶酪。", "空气炸锅烤贝果，出炉后趁热抹上奶酪。", null, null]}, {"query": "队伍血量低时该出哪张牌", "expected": "抽到治疗卡先留着，等队友残血再用。", "top": ["空白键的卫星轴有杂音，换一套静音键盘试试。", null, null, null]}, {"query": "扫地机器人为什么回不去", "expected": "扫地机器人回充失败，检查底座附近的遮挡。", "top": ["扫地机器人回充失败，检查底座附近的遮挡。", "扫地机器人回充失败，检查底座附近的遮挡。", "扫地机器人回充失败，检查底座附近的遮挡。", "扫地机器人回充失败，检查底座附近的遮挡。"]}, {"query": "手冲咖啡偏酸如何调整", "expected": "这袋咖啡豆偏酸，手冲时把研磨刻度调细一点。", "top": ["这袋咖啡豆偏酸，手冲时把研磨刻度调细一点。", "这袋咖啡豆偏酸，手冲时把研磨刻度调细一点。", "这袋咖啡豆偏酸，手冲时把研磨刻度调细一点。", "这袋咖啡豆偏酸，手冲时把研磨刻度调细一点。"]}, {"query": "运动手表有什么检查项", "expected": "晨跑前检查运动手表的心率传感器，再做热身。", "top": ["晨跑前检查运动手表的心率传感器，再做热身。", "晨跑前检查运动手表的心率传感器，再做热身。", "晨跑前检查运动手表的心率传感器，再做热身。", "晨跑前检查运动手表的心率传感器，再做热身。"]}, {"query": "手机夜景眩光怎么处理", "expected": "手机拍夜景有眩光，把镜头保护贴拆下来再试。", "top": ["手机拍夜景有眩光，把镜头保护贴拆下来再试。", "手机拍夜景有眩光，把镜头保护贴拆下来再试。", "手机拍夜景有眩光，把镜头保护贴拆下来再试。", "手机拍夜景有眩光，把镜头保护贴拆下来再试。"]}, {"query": "口红叠涂是什么颜色", "expected": "这支口红薄涂偏橘，叠两层更接近砖红色。", "top": ["这支口红薄涂偏橘，叠两层更接近砖红色。", "这支口红薄涂偏橘，叠两层更接近砖红色。", null, null]}, {"query": "哪段讲台灯", "expected": "桌面照明用可调角度的台灯，避免屏幕反光。", "top": ["桌面照明用可调角度的台灯，避免屏幕反光。", "桌面照明用可调角度的台灯，避免屏幕反光。", null, null]}, {"query": "机械键盘的无线延迟", "expected": "机械键盘对比，无线连接延迟与电池续航。", "top": ["机械键盘对比，无线连接延迟与电池续航。", "机械键盘对比，无线连接延迟与电池续航。", "机械键盘对比，无线连接延迟与电池续航。", "机械键盘对比，无线连接延迟与电池续航。"]}, {"query": "如何用背键翻滚", "expected": "这款手柄背键可以映射翻滚，配合闪避更顺手。", "top": ["这款手柄背键可以映射翻滚，配合闪避更顺手。", "这款手柄背键可以映射翻滚，配合闪避更顺手。", "这款手柄背键可以映射翻滚，配合闪避更顺手。", null]}, {"query": "做支撑为什么胳膊疼", "expected": "瑜伽垫太薄，平板支撑的时候手肘会疼。", "top": ["瑜伽垫太薄，平板支撑的时候手肘会疼。", "瑜伽垫太薄，平板支撑的时候手肘会疼。", null, null]}, {"query": "怎么检查眼线是否卸干净", "expected": "洗完脸后用卸妆棉检查眼线有没有残留。", "top": ["洗完脸后用卸妆棉检查眼线有没有残留。", "洗完脸后用卸妆棉检查眼线有没有残留。", "洗完脸后用卸妆棉检查眼线有没有残留。", "洗完脸后用卸妆棉检查眼线有没有残留。"]}, {"query": "面条怎么增香", "expected": "拌面酱里加一勺花生碎，香味会更明显。", "top": ["空白键的卫星轴有杂音，换一套静音键盘试试。", null, null, null]}, {"query": "机票退改签费用", "expected": null, "top": ["空白键的卫星轴有杂音，换一套静音键盘试试。", null, null, null]}, {"query": "猫砂盆需要多久换一次", "expected": null, "top": ["空白键的卫星轴有杂音，换一套静音键盘试试。", "空白键的卫星轴有杂音，换一套静音键盘试试。", null, null]}, {"query": "单反相机的快门寿命", "expected": null, "top": ["空白键的卫星轴有杂音，换一套静音键盘试试。", null, null, null]}, {"query": "高铁行李限重", "expected": null, "top": ["空白键的卫星轴有杂音，换一套静音键盘试试。", null, null, null]}, {"query": "电池可以带上飞机吗", "expected": null, "top": ["机械键盘对比，无线连接延迟与电池续航。", "机械键盘对比，无线连接延迟与电池续航。", null, null]}, {"query": "地铁票如何退款", "expected": null, "top": ["地铁上戴这副耳机，降噪开到最高也能听到报站。", "地铁上戴这副耳机，降噪开到最高也能听到报站。", null, null]}, {"query": "旅行时防晒衣怎么选", "expected": null, "top": ["防晒霜成膜对比，左手试涂后等待十分钟。", "防晒霜成膜对比，左手试涂后等待十分钟。", null, null]}, {"query": "显示器刷新率多少赫兹", "expected": null, "top": ["显示器背后的插线板固定到桌下，理线槽藏住电源线。", "显示器背后的插线板固定到桌下，理线槽藏住电源线。", "显示器背后的插线板固定到桌下，理线槽藏住电源线。", "显示器背后的插线板固定到桌下，理线槽藏住电源线。"]}]
+let rows=fixture,source='内置样例',loading=0
+function fromReport(data){
+ const fresh=fixture.map(({query,expected})=>({query,expected,top:[]}))
+ const byQuery=new Map(fresh.map(r=>[r.query,r]))
+ for(const key of ['legacy','current','min2','min3']){
+  const group=data?.[key]
+  if(!Array.isArray(group?.errors)||group.answerable!==24||group.unknown!==8||group.errors.length>32)throw Error('请选择同一组 32 题的 compare_gates.py 报告')
+  const misses=new Map()
+  for(const error of group.errors){
+   let row=byQuery.get(error?.query)
+   if(!row||misses.has(row)||error.expected!==row.expected||error.actual===row.expected||
+    !(error.actual===null||(typeof error.actual==='string'&&error.actual.trim()&&error.actual.length<=5000)))throw Error('题目、答案或错题格式与内置题集不一致')
+   misses.set(row,error.actual)
+  }
+  const lost=[...misses.keys()].filter(r=>r.expected!==null).length
+  if(group.top1!==24-lost||group.false_returns!==misses.size-lost)throw Error('汇总数与错题列表不一致')
+  for(const r of fresh)r.top.push(misses.has(r)?misses.get(r):r.expected)
+ }
+ return fresh
+}
+function changeDataset(data,label){
+ rows=data;source=label;$('source').textContent=label;$('restore').hidden=rows===fixture
+ $('reset').click()
+}
+async function readReport(file){
+ if(!file)return
+ const id=++loading
+ try{
+  if(file.size>1048576)throw Error('报告超过 1 MiB')
+  const buf=await file.arrayBuffer()
+  if(id!==loading)return
+  const data=fromReport(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buf)))
+  changeDataset(data,file.name);toast('已载入 4 组结果')
+ }catch(e){
+  if(id===loading)toast((e instanceof SyntaxError||e instanceof TypeError?'请导入 UTF-8 编码的评测 JSON':e.message)+'，当前数据已保留')
+ }
+}
+$('pick').onclick=()=>$('upload').click()
+$('upload').onchange=e=>{readReport(e.target.files[0]);e.target.value=''}
+$('restore').onclick=()=>{loading++;changeDataset(fixture,'内置样例')}
+fileDrop(readReport)
+
+let report,view='errors'
+function draw(){
+ const i=$('level').selectedIndex,q=$('keyword').value.trim().toLowerCase()
+ let good=0,fp=0
+ const grouped={errors:[],new:[],fixed:[],both:[],all:[]}
+ for(const r of rows){
+  const hit=r.top[i],ok=hit===r.expected,base=r.top[1]===r.expected
+  if(ok&&hit)good++;if(hit&&!r.expected)fp++
+  grouped.all.push(r)
+  if(!ok){grouped.errors.push(r);grouped[base?'new':'both'].push(r)}
+  if(ok&&!base)grouped.fixed.push(r)
+ }
+ if(i===1&&!['errors','all'].includes(view))view='errors'
+ $('filters').replaceChildren()
+ for(const [k,label] of Object.entries({errors:'所选错误',new:'新增错误',fixed:'已纠正',both:'两组都错',all:'全部'})){
+  if(i===1&&!['errors','all'].includes(k))continue
+  const button=document.createElement('button')
+  button.textContent=label+'  '+grouped[k].length;button.dataset.view=k;button.setAttribute('aria-pressed',String(view===k))
+  button.onclick=()=>{view=k;draw();$('filters').querySelector('[data-view='+k+']').focus({preventScroll:true})}
+  $('filters').append(button)
+ }
+ $('score').innerHTML='<div>有答案首位命中<strong>'+good+' / 24</strong></div><div>无答案误召回<strong>'+fp+' / 8</strong></div>'
+ let matches=grouped[view].filter(r=>[r.query,r.expected,r.top[i],r.top[1]].join(' ').toLowerCase().includes(q))
+ $('cases').replaceChildren()
+ report={source,rule:$('level').value,baseline:'先匹配再排序',view,query:q,top1:good,falseReturns:fp,cases:matches.map(r=>({query:r.query,expected:r.expected,result:r.top[i],before:r.top[1]}))}
+ for(const r of matches){
+  let row=document.createElement('details'),head=document.createElement('summary'),hit=r.top[i],ok=hit===r.expected
+  head.textContent=(ok?(r.top[1]!==r.expected?'已纠正':'正确'):!hit?'漏召回':r.expected?'首位错误':'误召回')+'　'+r.query
+  row.append(head)
+  for(const [label,val] of [['预期',r.expected],['默认',r.top[1]],['所选',hit]]){
+   if(label==='默认'&&i===1)continue
+   let child=document.createElement('p');child.textContent=label+'　'+(val||'不返回片段');row.append(child)
+  }
+  $('cases').append(row)
+ }
+ if(!matches.length)$('cases').textContent='没有匹配结果，试试清除搜索或切换分类。'
+ $('export').textContent='导出当前 '+matches.length+' 条';$('export').disabled=!matches.length
+}
+$('level').onchange=()=>{view='errors';draw()}
+$('keyword').oninput=draw
+$('reset').onclick=()=>{$('level').selectedIndex=1;$('keyword').value='';view='errors';draw()}
+$('export').onclick=()=>downloadBlob('search.json',JSON.stringify(report,null,2))
+draw()
+</script></html>
