@@ -42,4 +42,4 @@ bili_agent = ["static/*.html", "static/*.css", "static/*.js"]
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 asyncio_mode = "auto"
-testpaths = ["tests"]
+testpaths = ["tests", "tools/retrieval_eval"]
