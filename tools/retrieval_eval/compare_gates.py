@@ -13,6 +13,8 @@ from bili_agent.retrieval import _tokens, search_evidence
 def compare():
     with (ROOT / "cases.tsv").open(encoding="utf-8-sig") as stream:
         cases = list(csv.DictReader(stream, delimiter="\t"))
+    if len({c["query"] for c in cases}) != len(cases):
+        raise ValueError("Duplicate query in cases.tsv; paired comparison needs unique queries.")
     known = [c for c in cases if c["gold"] != "未知"]
     segments = [
         EvidenceSegment(page_index=0, page_title="合成样本", start=12*i,
@@ -46,25 +48,60 @@ def compare():
     return report
 
 
+def case_changes(summary, gate):
+    """Compare outcomes per question, on the same fixture, against current."""
+    base = {e["query"]: e for e in summary["current"]["errors"]}
+    trial = {e["query"]: e for e in summary[gate]["errors"]}
+    changes = []
+    for query in dict.fromkeys([*trial, *base]):
+        err = trial.get(query) or base[query]
+        expected = err["expected"]
+        state = ("fixed" if query not in trial else
+                 "new" if query not in base else "both")
+        label = ("误召回" if expected is None else
+                 "漏召回" if err["actual"] is None else "首位错误")
+        changes.append(dict(query=query, state=state, label=label, expected=expected,
+                            before=base[query]["actual"] if query in base else expected,
+                            after=trial[query]["actual"] if query in trial else expected))
+    return changes
+
+
 def render_html(summary):
-    """Return a standalone offline report. Treat all fixture text as plain text."""
+    """Static file, text escaped at generation time, no external assets."""
     body = []
+    names = {"current": "当前默认", "legacy": "旧排序",
+             "min2": "至少两个重合词项", "min3": "至少三个重合词项"}
+    labels = {"new": "新增错误", "fixed": "已纠正", "both": "两组都错"}
     for name, row in summary.items():
+        changes = case_changes(summary, name)
         cards = []
-        for error in row["errors"]:
-            expected, actual = error["expected"], error["actual"]
-            label = "误召回" if expected is None else "漏召回" if actual is None else "首位错误"
-            cards.append(
-                f'<details data-kind="{label}"><summary><b>{label}</b>'
-                f'{escape(error["query"])}</summary>'
-                f'<p>预期　{escape(expected or "无答案")}</p>'
-                f'<p>实际　{escape(actual or "没有返回片段")}</p></details>'
+        for item in changes:
+            state, label = item["state"], item["label"]
+            status = "" if name == "current" else labels[state] + " · "
+            answers = "".join(
+                f'<p><span>{title}</span>{escape(item[key] or "不返回片段")}</p>'
+                for key, title in [("expected", "预期"), ("before", "默认"), ("after", "所选")]
+                if key != "before" or name != "current"
             )
+            cards.append(
+                f'<details data-state="{state}" data-kind="{label}">'
+                f'<summary><b>{status}{label}</b>{escape(item["query"])}</summary>'
+                f'{answers}</details>'
+            )
+        counts = {k: sum(c["state"] == k for c in changes) for k in labels}
+        filters = ""
+        if name != "current":
+            states = {"errors": "所选错题", **labels}
+            counts["errors"] = len(row["errors"])
+            filters = '<div class="chips" role="group" aria-label="对照结果">' + "".join(
+                f'<button data-view="{k}" aria-pressed="{str(k == "errors").lower()}">'
+                f'{v}　{counts[k]}</button>' for k, v in states.items()
+            ) + '</div>'
         body.append(
-            f'<section><h2>{escape(name)}　·　{len(cards)} 道错题</h2>'
+            f'<section><h2>{names[name]}　·　{len(row["errors"])} 道错题</h2>'
             f'<div class="metrics"><div>首位命中<strong>{row["top1"]} / {row["answerable"]}</strong></div>'
             f'<div>无答案仍返回<strong>{row["false_returns"]} / {row["unknown"]}</strong></div></div>'
-            + "".join(cards) + '</section>'
+            + filters + '<p class="count" role="status"></p>' + "".join(cards) + '</section>'
         )
     return """<!doctype html><html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -72,7 +109,7 @@ def render_html(summary):
 <style>
 *{box-sizing:border-box}body{margin:0;background:#eef3f4;color:#102b38;font:16px/1.65 system-ui}
 main{max-width:980px;margin:auto;padding:4%}header{padding:5%;background:#112b3b;color:white;border-radius:18px}
-small{color:#8ff0ce;letter-spacing:2px}h1{line-height:1.25;font-size:clamp(26px,4vw,42px)}
+small{color:#8ff0ce;letter-spacing:2px}h1{text-wrap:balance;line-height:1.25;font-size:clamp(26px,4vw,42px)}
 nav{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0}
 select,input{font:inherit;border-radius:9px;border:1px solid #9fb8be;padding:10px;max-width:100%}
 input{flex:1;min-width:160px}section{background:white;padding:4%;border-radius:14px;margin-bottom:20px}
@@ -81,32 +118,45 @@ input{flex:1;min-width:160px}section{background:white;padding:4%;border-radius:1
 strong{display:block;font-size:clamp(22px,4vw,34px);color:#006d58}
 h2{margin-top:0}details{border-bottom:1px solid #dce6ea;padding:14px 0;overflow-wrap:anywhere}
 summary{cursor:pointer}b{color:#ae4225;margin-right:18px}p{margin:.6em 0}
+button{font:inherit;padding:8px 12px;border-radius:9px;cursor:pointer;color:#19394c;background:#edf3f6;border:1px solid transparent}
+button[aria-pressed=true]{color:white;background:#163f57}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+details[data-state=fixed] b{color:#00694b}span{display:inline-block;min-width:65px;color:#526c7a}
+.count{color:#556c75;font-size:14px}summary{padding:4px}summary:hover{background:#f2f7f5}
+@media(max-width:520px){h1{font-size:clamp(20px,6vw,25px)}.chips{display:grid;grid-template-columns:1fr 1fr}button{font-size:14px;padding:9px 4px}b{display:block}h2{font-size:19px}}
 </style><main><header><small>BILIAGENT　/　RETRIEVAL LAB</small>
-<h1>少答错几题，会漏掉多少证据？</h1>
-<p>切换检索规则，再展开错题，对照预期字幕与实际返回片段。</p></header>
+<h1>纠正了哪些题，又错了哪些？</h1>
+<p>选择一种规则，与当前默认结果逐题对照。点击“已纠正”查看原先答错、现在答对的问题。</p></header>
 <nav><select id="gate" aria-label="检索规则"><option>旧排序</option>
-<option selected>当前默认</option><option>至少两个重合词项</option><option>至少三个重合词项</option></select>
+<option>当前默认</option><option selected>至少两个重合词项</option><option>至少三个重合词项</option></select>
 <select id="kind" aria-label="错误类型"><option value="">全部错误</option><option>误召回</option>
 <option>漏召回</option><option>首位错误</option></select>
 <input id="query" type="search" placeholder="搜索问题或字幕" aria-label="搜索问题或字幕"></nav>
-<div id="count" role="status"></div>
+
 """ + "".join(body) + """
-<footer>合成题集 · 按全部题目计算指标，筛选仅影响错题列表。评测范围限于片段检索。</footer>
+<footer>合成题集 · 按全部题目计算指标，筛选仅影响列表。已纠正项按默认组的错误类型分类。评测范围限于片段检索。</footer>
 </main><script>
 const el=id=>document.getElementById(id)
 function draw(){
- let hits=0
  document.querySelectorAll('section').forEach((s,i)=>{
   s.hidden=i!==el('gate').selectedIndex
   if(s.hidden)return
+  let hits=0
+  const view=s.querySelector('[aria-pressed=true]')?.dataset.view||'errors'
+  const type=el('kind').value, q=el('query').value.trim().toLowerCase()
   for(const d of s.querySelectorAll('details')){
-   const type=el('kind').value
-   d.hidden=(type!==''&&d.dataset.kind!==type)||
-     !d.textContent.toLowerCase().includes(el('query').value.trim().toLowerCase())
+   const match=view==='errors'?d.dataset.state!=='fixed':d.dataset.state===view
+   d.hidden=!match||(type!==''&&d.dataset.kind!==type)||!d.textContent.toLowerCase().includes(q)
    if(!d.hidden)hits++
   }
+  s.querySelector('.count').textContent=hits?'匹配 '+hits+' 条 · 点击展开原句':'没有匹配的题目，请调整筛选。'
  })
- el('count').textContent=hits?'符合筛选的错题　'+hits+' 道':'没有符合条件的错题，请调整筛选。'
+}
+for(const b of document.querySelectorAll('.chips button')){
+ b.onclick=()=>{
+  for(const x of b.parentElement.children)x.setAttribute('aria-pressed',String(x===b))
+  draw()
+ }
 }
 document.querySelector('nav').addEventListener('input',draw)
 draw()
